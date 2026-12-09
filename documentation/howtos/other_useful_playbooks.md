@@ -65,3 +65,7 @@ Set `cp_tls_enable: true` in `all.yml` to enable TLS, `cp_tls_enable: false` to 
 ```
 ansible-playbook -i <your inventory.ini> playbooks/hcl/harbor/configure-ingress-tls.yml
 ```
+
+## Set Files collabora-editor/reader role mappings
+See [Restoring Files collabora-editor/reader Role Mappings After Upgrade](collabora-online-deployment.md#5-restoring-files-collabora-editorreader-role-mappings-after-upgrade)
+in the Collabora Online Deployment Guide.

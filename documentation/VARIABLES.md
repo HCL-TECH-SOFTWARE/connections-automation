@@ -29,6 +29,8 @@ See [Sample Inventories](https://github.com/HCL-TECH-SOFTWARE/connections-automa
 
 [Component Pack Infra Variables](https://github.com/HCL-TECH-SOFTWARE/connections-automation/tree/main/documentation/VARIABLES.md#component-pack-infra-variables)
 
+[ALB Variables](https://github.com/HCL-TECH-SOFTWARE/connections-automation/tree/main/documentation/VARIABLES.md#alb-variables)
+
 [Component Pack Variables](https://github.com/HCL-TECH-SOFTWARE/connections-automation/tree/main/documentation/VARIABLES.md#component-pack-variables)
 
 [NFS Variables](https://github.com/HCL-TECH-SOFTWARE/connections-automation/tree/main/documentation/VARIABLES.md#nfs-variables)
@@ -75,7 +77,7 @@ setup_db2_jdbc | false | true will install jdbc drivers to WAS nodes
 db2_user | db2inst1 | DB2 Instance owner
 db2_installation_folder | /opt/IBM/db2/V12.1 | DB2 installation folder path
 db2_instance_homedir | /home/db2inst1 | DB2 Instance owner home directory
-db2_package_name | special_71609_v12.1.3_linuxx64_universal_fixpack.tar.gz | DB2 package name
+db2_package_name | v12.1.4_linuxx64_universal_fixpack.tar.gz | DB2 package name
 db2_license_file | DB2_ESE_AUSI_Activation_12.1.zip | DB2 license file name
 db2_instance | inst1 | logical Database Manager environment for DB2
 db2_instance_type | ese | DB2 instance type
@@ -144,13 +146,16 @@ was_repository_url | *none* - required | WebSphere install kit download location
 was_fixes_repository_url | *none* - required | WebSphere Fix Pack kit location to download
 was_major_version | 8 | WebSphere major version
 was_version | 8.5.5000.20130514_1044 | WebSphere Base version
-was_fp_version | 8.5.5029.20260128_1103 | WebSphere Fix Pack
+was_fp_version | 8.5.5031.20260820_2001 | WebSphere Fix Pack
 java_version | 8.0.6015.20200826_0935 | (only for Java upgrade during FP16/18 install)
 was_username | wasadmin | WAS admin user
 was_password | password | WAS admin user password
 was_install_location | /opt/IBM/WebSphere/AppServer | WebSphere program folder
 dmgr_hostname | *none* - required | Deployment Manager hostname, typically `{{ hostvars[groups['db_servers'][0]]['inventory_hostname'] }}`
 dmgr_soap_port | 8879 | Deployment Manager soap port
+accept_was_cluster_partial_start | False | When true, `was-dmgr-start-cluster` treats `websphere.cluster.partial.start` as a successful cluster start state.
+was_cluster_wait_status_timeout | 5 | Number of minutes `was-dmgr-start-cluster` waits for a cluster to reach its accepted started state before timing out.
+was_disable_logged_out_cookie_cache | false | When true, disables WebSphere tracking of logged-out SSO cookies per [IBM Support document 7281984](https://www.ibm.com/support/pages/global-user-session-logout-observed-after-upgrading-websphere-application-server-90528-85530-or-ph71590).
 
 
 ### IHS Variables
@@ -158,8 +163,8 @@ Name | Default | Description
 ---- | --------| -------------
 ihs_repository_url | *none* - required | IHS install kit download location
 ihs_fixes_repository_url | *none* - required | IHS Fix Pack kit location to download
-ihs_version | 9.0.5025.20250820_1643 | IHS Fix Pack version
-wct_version | 9.0.5025.20250820_1643 | WebSphere Toolbox Fix Pack version
+ihs_version | 9.0.5027.20260306_2357 | IHS Fix Pack version
+wct_version | 9.0.5027.20260306_2357 | WebSphere Toolbox Fix Pack version
 ihs_major_version | *none* - required | Install HTTP Server major version, should be set to "9".
 ihs_username | ihsadmin | IHS admin user
 ihs_password | *none* - required | IHS admin user password
@@ -197,7 +202,7 @@ jre_package_version | ibm-java-x86_64-80 | JRE package version, used when upgrad
 jre_package_name | ibm-java-jre-8.0-5.30-linux-x86_64.tgz | JRE package file, used when upgrade_tdi_jre=true
 db_jdbc_file | /opt/IBM/db2/V11.1/java or /opt/IBM/db2/V11.5/java | DB2 JDBC driver folder
 oracle_jdbc_location | /opt/oracle | Oracle JDBC driver folder
-mssql_jdbc_location | /opt/mssql/jdbc/lib/sqljdbc_4.1/enu/jre7 or /opt/mssql/jdbc/lib/sqljdbc_6.0/enu/jre8 | MSSQL JDBC driver folder
+mssql_jdbc_location | /opt/mssql/jdbc/lib/sqljdbc_4.1/enu/jre7 | Legacy MSSQL JDBC driver folder for TDI JRE 7. Current TDI JRE 8 installs use /opt/mssql/jdbc/lib/sqljdbc_13.4/enu/jars.
 
 
 ### Connections Variables
@@ -249,6 +254,10 @@ cnx_ifix_installer | updateInstaller.zip | updateInstaller file to download from
 cnx_ifix_backup | yes | -featureCustomizationBackedUp option to be provided to the updateInstaller
 restrict_reader_access | *none* - optional | true will set application roles to All Authenticated in Application's Realm when running the `connections-restrict-access.yml` playbook
 restrict_reader_access__trusted_realms | *none* - optional | true will set application roles to All Authenticated in Trusted Realm when running the `connections-restrict-access.yml` playbook
+files_collabora_editor_users | *none* - optional | pipe-delimited list of users mapped to the Files collabora-editor J2EE role, reapplied after every install/upgrade (see `post_install_config`)
+files_collabora_editor_groups | *none* - optional | pipe-delimited list of groups mapped to the Files collabora-editor J2EE role, reapplied after every install/upgrade (see `post_install_config`)
+files_reader_users | *none* - optional | pipe-delimited list of users mapped to the Files reader J2EE role, reapplied after every install/upgrade (see `post_install_config`)
+files_reader_groups | *none* - optional | pipe-delimited list of groups mapped to the Files reader J2EE role, reapplied after every install/upgrade (see `post_install_config`)
 sametime_host | *none* | Sametime server hostname
 sametime_ltpa_files | *none* | LTPA key file to import to WebSphere
 sametime_ltpa_key_password | *none* | Password of the LTPA key file
@@ -307,6 +316,10 @@ hcl_program_folder | /opt/HCL | Location to store Tiny Editors program folders
 tinyeditors_config_file_path | /opt/ephox | Tiny Editors post install configuration folder location
 tinyeditors_config_file_name | application.conf | Tiny Editors post install configuration file name
 install_tinyeditors | true | true will install Tiny Editors
+install_tinyeditors_selector | false | true will also install TinyEditorsSelector.ear (from the root of the Tiny Editors kit, not the services folder). Only takes effect when install_tinyeditors is true. The selector is mapped to the same cluster as the Tiny Editors Services (tinysvc_link_common).
+tinyeditors_selector_roles | *none* - empty | Security role(s) of the TinyEditorsSelector application that tinyeditors_selector_users and tinyeditors_selector_user_group are mapped to. Give a YAML list or a string with names separated by commas, spaces or pipes. The role names depend on the TinyEditorsSelector.ear build, so check them in the console (Security role to user/group mapping) or from the WASX7111E error, which lists the roles the application declares. When empty, no role mapping is applied.
+tinyeditors_selector_user_group | *none* - empty | Group, or several groups, mapped to the security roles in tinyeditors_selector_roles of the TinyEditorsSelector application. Give a YAML list or a string with the names separated by commas, spaces or pipes. When both this and tinyeditors_selector_users are empty, no role mapping is applied and the role is left unmapped. A single name must not contain spaces.
+tinyeditors_selector_users | *none* - empty | User, or several users, mapped to the security roles in tinyeditors_selector_roles of the TinyEditorsSelector application. Give a YAML list or a string with the names separated by commas, spaces or pipes. Can be used instead of or together with tinyeditors_selector_user_group. A single name must not contain spaces, and must match the security name returned by the user registry. Example: `[ user1@example.com, user2@example.com ]` or `user1@example.com,user2@example.com`
 uninstall_tinyeditors | true | true will uninstall Tiny Editors
 
 ### Component Pack Infra Variables
@@ -322,19 +335,19 @@ component_pack_helm_repository | https://hclcr.io/chartrepo/cnx | Helm repo url,
 registry_user | admin | Docker Registry user name
 registry_password | password | Docker Registry user password
 overlay2_enabled | true | true enables OverlayFS storage driver
-kubernetes_version | 1.35.2 | Kubernetes version to be installed
+kubernetes_version | 1.37.1 | Kubernetes version to be installed
 kube_binaries_install_dir | /usr/bin | Kubernetes binary install directory
 kube_binaries_download_url | https://dl.k8s.io/release | Kubernetes binary download path
 ic_internal | localhost | Connections server internal frontend host (eg. IHS host)
 load_balancer_dns | localhost | Specify a DNS name for the control plane.
 pod_subnet | 192.168.0.0/16 | Specify range of IP addresses for the pod network. If set, the control plane will automatically allocate CIDRs for every node.
 kubectl_user |  ansible_env['SUDO_USER'] | Kubectl is setup for all the users listed here
-calico_version | 3.31.3 | Calico version to be installed
-helm_version | 3.19.0 | Helm version to be installed
-haproxy_version | 3.1.3 | HAProxy version to be installed. For RedHat, and AlmaLinux, the version available via the yum install command will be installed.
+calico_version | 3.33.0 | Calico version to be installed
+helm_version | 3.21.2 | Helm version to be installed
+haproxy_version | 3.4.1 | HAProxy version to be installed. AlmaLinux uses source-build like other distros. For RedHat, the version available via the yum install command will be installed.
 haproxy_url | *none* | Alternative HAProxy tar download location
 ssl_root_ca | /C=US/ST=CA/L=Sunnyvale/O=HCL America Inc/OU=Software/CN=hcltechsw.com | SSL Root CA Certificate
-nginx_version | 1.26.1 | nginx version to be installed
+nginx_version | 1.30.7 | nginx version to be installed
 build_nginx | true | true will build and install NGINX with headers-more-nginx-module to allow removal of Server information from header
 nginx_install_dir | /etc/nginx | NGINX install location
 setup_k8s_no_cp | false | Setup NGINX without Component Pack location directives
@@ -348,6 +361,21 @@ nginx_user | nginx | User to run the NGINX process
 nginx_custom_cert_sans | unique({{cnx_component_pack_ingress}},{{cnx_application_ingress}},{{k8s_load_balancers}}) | If provided, this variable specifies the Subject Alternative Names (SANs) for the NGINX TLS cert. The value should be a comma-separated string eg. `'lb.example.com,web.example.com,web.internal.example.com'`.
 haproxy_custom_cert_sans | unique({{cnx_component_pack_ingress}},{{cnx_application_ingress}},{{k8s_load_balancers}}) | If provided, this variable specifies the Subject Alternative Names (SANs) for the HAProxy TLS cert. The value should be a comma-separated string eg. `'lb.example.com,web.example.com,web.internal.example.com'`.
 setup_metrics_server | false | True will install Kubernetes Metrics Server (required for HPA CPU metrics)
+
+### ALB Variables
+Name | Default | Description
+---- | --------| -------------
+vpcid | *none* - required | AWS VPC ID where the Application Load Balancer and backend instances reside. This must match the VPC that contains your frontend load balancer and IHS instances.
+subnetid | *none* - required | List of AWS subnet IDs in which to create the ALB. Use at least two subnets in different Availability Zones for high availability.
+region | *none* - required | AWS region where the ALB and related resources are created (for example, `ap-south-1`).
+hostedzone | *none* - required | Route53 public hosted zone used for the ALB DNS record (for example, `cnx-example.net`).
+certificatearn | *none* - required | ACM certificate ARN bound to the ALB HTTPS listener. The certificate must cover the external Connections hostname (for example, `*.cnx-example.net`).
+idle_timeout | 300 | ALB idle timeout in seconds. Controls how long the ALB keeps idle connections open.
+ssl_policy | ELBSecurityPolicy-TLS13-1-2-2021-06 | SSL policy to use on the ALB HTTPS listener. This defines the allowed TLS protocol versions and cipher suites.
+sg_frontend_lb | *none* - required | Security group ID of the frontend load balancer (HAProxy) instance that receives customizer, Grafana, and Collabora (Traefik) traffic from the ALB.
+sg_ihs_server | *none* - required | Security group ID of the IHS/Connections server instance that receives default HTTPS traffic from the ALB.
+controller_https_node_port | 32443 | Traefik HTTPS NodePort on the HAProxy node. Used as the Collabora target group port when `cp_tls_enable` is true.
+controller_http_node_port | 32080 | Traefik HTTP NodePort on the HAProxy node. Used as the Collabora target group port when `cp_tls_enable` is false.
 
 ### Component Pack Variables
 Name | Default | Description
@@ -402,9 +430,8 @@ huddo_boards_licence | *none* | Activities Plus license key
 huddoboards_registry_url | quay.io/huddo | huddoboards registry url
 huddoboards_registry_username | admin | huddoboards registry user name
 huddoboards_registry_password | password | huddoboards registry password
-huddoboards_image_tag | 2026-02-04 |  huddoboards image tag in huddoboards registry
-huddoboards_chart_name | huddo-boards-cp-1.4.0.tgz | huddoboards chart name in huddoboards_registry_url. Refer https://docs.huddo.com/boards/cp/#deploy-boards-helm-chart
-huddoboards_chart_location | https://docs.huddo.com/assets/config/kubernetes | kudos boards chart location. Refer https://docs.huddo.com/boards/cp/#deploy-boards-helm-chart
+huddoboards_image_tag | 2026-09-25 | huddoboards image tag in huddoboards registry
+huddoboards_chart_version | 2.5.4 | huddo-boards-cp OCI chart version from quay.io/huddo
 huddoboards_credentials_name | huddoboardsregkey | Kubernetes secret name for huddoboards registry credentials
 setup_elasticstack | false | True will setup ElasticStack
 setup_elasticstack7 | false | True will setup ElasticStack7
@@ -413,13 +440,21 @@ setup_outlook_addin | true | True will deploy Outlook Desktop Plugin
 enable_es_metrics | true | True will configure ElasticSearch
 enable_gk_flags | true | True will configure Tailored Experience features for communities (for Connections 7 onwards)
 setup_teams | true | True will deploy Microsoft Teams integration (for Connections 7 onwards)
-setup_ms_teams_extensions | true | True will Microsoft Teams extensions (for Connections 7 onwards)
+setup_ms_teams_extensions | true | True will deploy Microsoft Teams extensions (for Connections 7 onwards)
 integrations_msoutlook_tenant_id | changeme | Tenant ID to configure Microsoft Outlook integration
 integrations_msoutlook_client_id | changeme | Client ID to configure Microsoft Outlook integration
 integrations_msteams_tenant_id | changeme | Tenant ID to configure Microsoft Teams integration
 integrations_msteams_client_id | changeme | Client ID to configure Microsoft Teams integration
-integrations_msteams_client_secret | changeme | Kubernetes secret name for Microsoft Teams integration
-integrations_msteams_auth_schema | 0 | Auth schema to configure Microsoft Teams integration
+integrations_msteams_client_secret | changeme | Client secret (value) for the Microsoft Teams Azure app registration — not a Kubernetes secret name
+integrations_msteams_auth_schema | 3 | Microsoft Teams SSO authentication schema (0-4; 3 = WebSphere OIDC TAI, the standard on-prem value)
+integrations_msteams_auth_sso_url | changeme.tokenexchangeurl | Microsoft Teams SSO token-exchange URL. For schema 3, set to https://<frontend_fqdn>/profiles/oidc/session (required, or the Teams tab does not finish loading)
+integrations_msteams_auth_sso_reloginTimerMins | 110 | Background token-refresh interval in minutes for the Teams tab (0 disables background refresh)
+integrations_msteams_login_host | login.microsoftonline.com | Microsoft login host used to build the WebSphere OIDC issuer and JWK endpoint
+integrations_msteams_login_version | v2.0 | Microsoft login endpoint version used in the OIDC issuer URL
+integrations_msteams_jwk_endpoint | discovery/v2.0/keys | Path appended to the login host for the OIDC JWK (signing keys) endpoint
+azure_interceptor_identifier | inventory_hostname_short | provider_1.identifier for the WebSphere OIDC Relying Party TAI
+azure_interceptor_user_identifier | email | provider_1.userIdentifier claim used to map the Teams user to a Connections user
+azure_interceptor_sign_alias | Azure | Truststore alias for the Microsoft signer certificate (match the Teams integration if Azure OIDC is also configured)
 opensearch_replicaset | 3 | Replica count to set in Helm charts for Opensearch
 opensearch_cluster_name | opensearch-cluster | Opensearch cluster name
 opensearch_default_port | 30099 | Opensearch port
@@ -429,6 +464,7 @@ opensearch_watermark_flood_stage | none | Controls the flood stage watermark for
 opensearch_watermark_high | *none* | Controls the high watermark for disk usage for opensearch. Make sure that the opensearch_watermark_flood_stage is more than or equal to opensearch_watermark_high
 opensearch_watermark_low | *none* | Controls the low watermark for disk usage for opensearch. Make sure that the opensearch_watermark_high is more than or equal to opensearch_watermark_low
 opensearch_auto_expand_replicas | *none* | Whether the OpenSearch cluster should automatically add replica shards based on the number of data nodes. Specify a lower bound and upper limit (for example, 0–9) or all for the upper limit. For example, if you have 5 data nodes and set index.auto_expand_replicas to 0–3, then the cluster does not automatically add another replica shard. However, if you set this value to 0-all and add 2 more nodes for a total of 7, the cluster will expand to now have 6 replica shards
+configure_worker_sysctl | true | false will skip setting `vm.max_map_count` and `fs.file-max` for OpenSearch. Use when the Kubernetes workers cannot be reached over SSH or kernel settings are managed eg. OpenShift, EKS.
 elasticsearch_auto_expand_replicas | *none* | Whether the ElasticSearch cluster should automatically add replica shards based on the number of data nodes. Specify a lower bound and upper limit (for example, 0–9) or all for the upper limit. For example, if you have 5 data nodes and set index.auto_expand_replicas to 0–3, then the cluster does not automatically add another replica shard. However, if you set this value to 0-all and add 2 more nodes for a total of 7, the cluster will expand to now have 6 replica shards
 mongoTerminationGracePeriodSeconds | 90 | The amount of time (in seconds) Kubernetes will wait for mongo7 pod to gracefully shut down before forcibly terminating it.
 bootstrap_custom_cert_sans | unique domain(\*.`{{frontend_fqdn}}`,\*.`{{load_balancer_dns}}`) | If provided, this variable specifies the Subject Alternative Names (SANs) to be passed to the Component Pack bootstrap for TLS certificates generation. The value should be a comma-separated string eg. `'*.example.com,*.sub.example.com'`.
@@ -439,7 +475,9 @@ cnx_tls_custom_cert_sans | unique domain(\*.`{{frontend_fqdn}}`,\*.`{{load_balan
 cp_tls_enable | false | True will import the Kubernetes cnx-tls-secret secret to IHS and update IHS configuration to use TLS port for the Component Pack.
 controller_http_node_port | 32080 | HTTP NodePort for ingress traffic. Used by both ingress-nginx and Traefik.
 controller_https_node_port | 32443 | HTTPS NodePort for ingress traffic. Used by both ingress-nginx and Traefik.
+ingress_traefik_chart_version | 42.3.1 | Traefik Helm chart version
 ingress_traefik_default_class_enabled | true | Set to true to make Traefik the default ingress controller without a specified class.
+ingress_traefik_nginx_enabled | true | true will enable the Kubernetes Ingress NGINX provider.
 ingress_traefik_dashboard_enabled | false | Enable Traefik web dashboard. Access at `https://{{ cnx_component_pack_ingress }}:{{ controller_https_node_port }}/dashboard/`.
 ingress_traefik_dashboard_username | traefik-admin | Username for Traefik dashboard basic authentication. Used when `ingress_traefik_dashboard_enabled: true`.
 ingress_traefik_dashboard_password | password | Password for Traefik dashboard basic authentication. Used when `ingress_traefik_dashboard_enabled: true`.

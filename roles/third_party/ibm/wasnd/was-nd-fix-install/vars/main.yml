@@ -10,8 +10,14 @@ __rsp_file:                "{{ __logs_dir }}/was_nd_fixes.rsp"
 __log_file:                "{{ __logs_dir }}/was_nd_fixes_install.{{ __now }}.log"
 __tpl_file:                "was_nd_fixes.rsp.j2"
 
-__was_fp_version_latest:   "{{ was_fp_version_latest | default( __was_fp_version_fp29  ) }}"
-__was_fp_files_latest:     "{{ was_fp_files_latest | default( __was_fp_files_fp29  ) }}"
+__was_fp_version_latest:   "{{ was_fp_version_latest | default( __was_fp_version_fp31  ) }}"
+__was_fp_files_latest:     "{{ was_fp_files_latest | default( __was_fp_files_fp31  ) }}"
+
+__was_fp_version_fp31:     "8.5.5031.20260820_2001"
+__was_fp_files_fp31:
+  - { file_name: 8.5.5-WS-WAS-FP031-part1.zip }
+  - { file_name: 8.5.5-WS-WAS-FP031-part2.zip }
+  - { file_name: 8.5.5-WS-WAS-FP031-part3.zip }
 
 __was_fp_version_fp29:     "8.5.5029.20260128_1103"
 __was_fp_files_fp29:

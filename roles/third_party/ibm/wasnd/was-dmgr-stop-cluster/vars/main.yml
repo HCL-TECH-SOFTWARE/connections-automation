@@ -15,3 +15,5 @@ __cnx_deploy_type:      "{{ cnx_deploy_type | default('small') }}"
 __small_topology:       "{{ connections_auto_start_clusters | default('Apps') }}"
 __medium_topology:      "{{ connections_auto_start_clusters | default('Infra Util Apps Push') }}"
 __large_topology:       "{{ connections_auto_start_clusters | default('Common Communities News Widgets Profiles Search Homepage Moderation RTE Activities Blogs Dogear Files Forums Metrics Mobile Wikis IC360 Push') }}"
+
+__was_cluster_wait_status_timeout: "{{ was_cluster_wait_status_timeout | default(5) }}"

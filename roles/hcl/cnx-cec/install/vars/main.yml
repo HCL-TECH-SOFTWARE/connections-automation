@@ -78,6 +78,8 @@ __cnx_cec_web_engine_connections_admin_user_dn:           "{{ cnx_cec_web_engine
 __cnx_cec_web_engine_use_external_db:                     "{{ cnx_cec_web_engine_use_external_db | default(true) | bool }}"
 __db_username:                                            "{{ db_username | default('lcuser') }}"
 __db_password:                                            "{{ db_password | default ('password') }}"
+__db_dba_username:                                        "{{ db_dba_username | default(__db_username) }}"
+__db_dba_password:                                        "{{ db_dba_password | default(__db_password) }}"
 __db_hostname_default:                                    "{{ hostvars[groups['db_servers'][0]]['inventory_hostname'] }}"
 __db_hostname:                                            "{{ db_hostname | default( __db_hostname_default ) }}"
 __db_port:                                                "{{ db_port | default('50001' if ansible_distribution == 'SLES' else '50000') }}"

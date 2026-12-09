@@ -16,6 +16,10 @@
 - name:                      Update files-config.xml to enable fileSync
   include_tasks:             update_files_config.yml
 
+- name:                      Reapply Files collabora-editor/reader role mappings
+  include_role:
+    name:                    roles/hcl/connections/set_files_collabora_reader_roles
+
 - name:                      Update mobile-config.xml to enable Push and MobileAdmin
   include_tasks:             update_mobile_config.yml
 

@@ -42,7 +42,9 @@ Our `pip-requirements.txt` installs **`ansible-core`**, not the full `ansible` p
 | `ansible-core` | Ansible engine only — no bundled collections |
 | `ansible` | `ansible-core` + ~85 community collections bundled |
 
-We use `ansible-core` and explicitly install only the collections we need via `requirements.yml`. This is lighter, gives us version control over each collection, and avoids pulling in unused collections.
+We use `ansible-core` and explicitly install only the 7 collections we need via `requirements.yml`. This is lighter, gives us version control over each collection, and avoids pulling in ~78 unused collections.
+
+All 7 collections listed in `requirements.yml` are fully compatible with `ansible-core 2.19.x`.
 
 ## Step 1 — Install Python 3.11
 
@@ -85,7 +87,7 @@ This creates a `venv/` directory containing a dedicated Python 3.11 interpreter 
 source venv/bin/activate
 ```
 
-Your shell prompt will change (e.g. `(venv) [ansible@controller ~]$`). **You must activate the venv every time you open a new shell** before running any Ansible commands.
+Your shell prompt will change (e.g. `(venv) [ansible@controller ~]$`). **You must activate the venv every time you open a new shell** before running any Ansible commands. See [Shell Integration](#shell-integration) for tips on making this automatic.
 
 ## Step 3 — Install Ansible and Python Dependencies
 
@@ -104,9 +106,19 @@ See [pip-requirements.txt](../pip-requirements.txt) for the full list and versio
 ansible-galaxy collection install -r requirements.yml
 ```
 
+This installs the following collections (and their dependencies) into `~/.ansible/collections` (or into the venv if `ANSIBLE_COLLECTIONS_PATH` is set):
+| Collection          | Used by                                      |
+|---------------------|----------------------------------------------|
+| `amazon.aws`        | EC2, Route53, ALB, security groups           |
+| `community.aws`     | ELB target groups, application load balancers |
+| `community.general` | General-purpose modules                      |
+| `ansible.posix`     | Callback plugins (profile_tasks, timer)      |
+| `kubernetes.core`   | Kubernetes and Helm management               |
+| `community.crypto`  | Certificate generation                       |
+| `community.docker`  | Docker container and registry management     |
 See [requirements.yml](../requirements.yml) for version constraints.
 
-## [OPTIONAL] Step 5 — Configure SSH
+## [OPTIONAL] Step 5 — Configure SSH (macbook)
 
 Create or update `~/.ssh/config`:
 
@@ -136,7 +148,38 @@ ssh-copy-id <user>@<managed-node>
 
 For more detailed SSH setup instructions, see [QUICKSTART.md](QUICKSTART.md#setting-up-the-user).
 
-## Step 6 — Verify Installation
+## Step 6 — Configure Shell Environment
+
+Add the following to your `~/.bashrc` (or `~/.zshrc` on macOS):
+
+```bash
+export ANSIBLE_HOST_KEY_CHECKING=False
+
+if shopt -q login_shell 2>/dev/null; then
+    eval "$(ssh-agent)"
+fi
+```
+
+### Shell Integration
+
+To automatically manage your virtualenv when you cd in or out of the repo, add this helper to your shell rc file (e.g., ~/.zshrc or ~/.bashrc):
+
+```bash
+# Auto-activate deployment-ansible venv
+cd() {
+    builtin cd "$@" || return
+    if [[ -f "venv/bin/activate" && -f "ansible.cfg" ]]; then
+        source venv/bin/activate
+    elif [[ -n "$VIRTUAL_ENV" ]]; then
+        # Deactivate if we leave the ansible repo but a venv is active
+        deactivate 2>/dev/null
+    fi
+}
+```
+
+Alternatively, just remember to run `source venv/bin/activate` before working with playbooks.
+
+## Step 7 — Verify Installation
 
 Activate the venv and run:
 
@@ -161,6 +204,7 @@ Also verify key Python packages:
 ```bash
 python -c "import boto3; print('boto3', boto3.__version__)"
 python -c "import kubernetes; print('kubernetes', kubernetes.__version__)"
+python -c "import docker; print('docker', docker.__version__)"
 ```
 
 ## Troubleshooting
