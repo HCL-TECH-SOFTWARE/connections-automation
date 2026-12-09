@@ -1,0 +1,56 @@
+---
+- name:                      Check that TinyEditorsSelector.ear exists in the Tiny Editors installation folder
+  stat:
+    path:                    "{{ __selector_ear_file_path }}"
+  register:                  selector_ear_status
+
+- name:                      Fail if TinyEditorsSelector.ear is not part of the Tiny Editors package
+  fail:
+    msg:                     "{{ __selector_ear_file_path }} was not found. Check that tinyeditors_package_name contains TinyEditorsSelector.ear or set install_tinyeditors_selector to false."
+  when:                      not selector_ear_status.stat.exists
+
+- name:                      Check if /tmp/install_selector_app.py already exists
+  stat:
+    path:                    "/tmp/install_selector_app.py"
+  register:                  install_selector_app_status
+
+- name:                      Delete existing install_selector_app.py
+  file:
+    path:                    "/tmp/install_selector_app.py"
+    state:                   absent
+  when:                      install_selector_app_status.stat.exists
+
+- name:                      Copy install_selector_app.py template to /tmp folder
+  template:
+    src:                     "{{ __tinyeditorselector_template }}"
+    dest:                    "/tmp/install_selector_app.py"
+    mode:                    '0755'
+
+- name:                      "Run wsadmin.sh to install or update TinyEditorsSelector"
+  shell: |
+          {{ __was_install_location }}/profiles/{{ __profile_name }}/bin/wsadmin.sh -conntype SOAP \
+          -host {{ __was_hostname }} -port {{ __dmgr_soap_port }} \
+          -user {{ __was_username }} -password {{ __was_password }} \
+          -lang jython -f /tmp/install_selector_app.py \
+          "{{ __selector_ear_file_path }}" "{{ groups['ihs_servers'] | map('extract', hostvars, ['inventory_hostname_short']) | join(' ') }}" "TinyEditorsSelector" "{{ __was_cellname }}" "{{ __tinysvc_link_common }}" "roles={{ __selector_roles }}" "groups={{ __selector_user_group }}" "users={{ __selector_users }}"
+  register:                  selector_wsadmin_output
+  failed_when:               false
+  changed_when:              false
+  no_log:                    true
+
+- name:                      Print TinyEditorsSelector install stdout
+  debug:
+    var:                     selector_wsadmin_output.stdout_lines
+
+- name:                      Check if wsadmin output contains any errors related to 'Application is already installed on the machine'
+  debug:
+    msg:                     "Application is already installed on the machine"
+  when:
+    - selector_wsadmin_output.stdout is search("Context root .* is already bound") or selector_wsadmin_output.stdout is search("An application with name .* already exists")
+
+- name:                      Fail TinyEditorsSelector installation if wsadmin.sh has errors other than already installed application error
+  fail:
+    msg:                     "Application installation failed with error: {{ selector_wsadmin_output.stderr }} {{ selector_wsadmin_output.stdout_lines[-3:] | join(' ') }}"
+  when:
+    - selector_wsadmin_output.rc != 0
+    - selector_wsadmin_output.stdout is not search("Context root .* is already bound") and selector_wsadmin_output.stdout is not search("An application with name .* already exists")

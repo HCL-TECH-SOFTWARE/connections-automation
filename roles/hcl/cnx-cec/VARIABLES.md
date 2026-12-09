@@ -86,6 +86,8 @@ This document lists user-configurable variables for the CNX CEC roles. Variables
 | cnx_cec_web_engine_use_external_db | `true` | Use external DB2 database for web engine. Set to `false` to use embedded Derby. |
 | db_username | `lcuser` | Database username. |
 | db_password | `password` | Database password. |
+| db_dba_username | `db2inst1` | Database DBA username. |
+| db_dba_password | `password` | Database DBA password. |
 | db_hostname | (first DB server in group) | Database hostname. |
 | db_port | `50000` (`50001` on SLES) | Database port. |
 | db_group | `db2group` | Database group. |

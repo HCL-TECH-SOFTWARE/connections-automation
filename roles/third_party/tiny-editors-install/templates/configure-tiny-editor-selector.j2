@@ -1,0 +1,201 @@
+import sys
+import time
+import re
+
+# Read command-line arguments
+ear_file_path = sys.argv[0]  # Path to the EAR file
+node_names_original = sys.argv[1]  # WebSphere node name
+app_name = sys.argv[2]  # Application name
+cell_name = sys.argv[3]  # WebSphere cell name
+tinysvc_link_common = sys.argv[4]  # Cluster name for common mapping
+# Optional labelled arguments, so an empty value can never shift the other one:
+#   roles=<role or pipe-delimited roles>  groups=<group or pipe-delimited groups>  users=<user or pipe-delimited users>
+selector_roles = ""
+selector_group = ""
+selector_users = ""
+for arg in sys.argv[5:]:
+    if arg.startswith("roles="):
+        selector_roles = arg[len("roles="):]
+    elif arg.startswith("groups="):
+        selector_group = arg[len("groups="):]
+    elif arg.startswith("users="):
+        selector_users = arg[len("users="):]
+
+# Web module inside TinyEditorsSelector.ear, as shown on the "Map modules to servers" install screen
+module_name = "TinyEditorsSelector"
+module_uri = "TinyEditorsSelector.war,WEB-INF/web.xml"
+
+# Define timeout parameters
+max_wait_time = 300  # Maximum wait time in seconds (5 minutes)
+check_interval = 15  # Interval to check readiness (15 seconds)
+elapsed_time = 0
+
+# Explicitly define True and False for Jython
+try:
+    False
+except NameError:
+    False = 0
+    True = 1
+
+# Targets for the web module: the target cluster and the web servers.
+server_mappings = []
+
+for server in node_names_original.split():
+    node_name = server + "-node"
+    server_mapping = "WebSphere:cell=%s,node=%s,server=%s" % (cell_name, node_name, server)
+    server_mappings.append(server_mapping)
+
+server_mappings_str = '+'.join(server_mappings)
+module_targets = "WebSphere:cell=%s,cluster=%s+%s" % (cell_name, tinysvc_link_common, server_mappings_str)
+
+# Options match the console's Fast Path defaults for this EAR. -processEmbeddedConfig is
+# deliberately not set: the console leaves it off.
+app_options = (
+    "-nopreCompileJSPs -distributeApp -nouseMetaDataFromBinary -nodeployejb "
+    "-createMBeansForResources -noreloadEnabled -nodeployws -validateinstall warn "
+    "-filepermission .*\\.dll=755#.*\\.so=755#.*\\.a=755#.*\\.sl=755 "
+    "-noallowDispatchRemoteInclude -noallowServiceRemoteInclude "
+    "-asyncRequestDispatchType DISABLED -nouseAutoLink -noenableClientModule "
+    "-clientMode isolated -novalidateSchema "
+    "-MapWebModToVH [[ %s %s default_host ]]"
+    % (module_name, module_uri)
+)
+
+# Install the application, or update it in place with the new EAR if it is already installed.
+# The module and role mappings below are applied in both cases.
+if app_name in AdminApp.list().splitlines():
+    print("Application %s is already installed - updating it with %s" % (app_name, ear_file_path))
+    install_command = (
+        "AdminApp.update('%s', 'app', '[ -operation update -contents %s %s ]' )"
+        % (app_name, ear_file_path, app_options)
+    )
+else:
+    print("Installing application %s from %s" % (app_name, ear_file_path))
+    install_command = (
+        "AdminApp.install('%s', '[ -appname %s %s ]' )"
+        % (ear_file_path, app_name, app_options)
+    )
+
+# Execute the install or update command
+exec(install_command)
+
+# Save the WebSphere configuration
+AdminConfig.save()
+
+# Map the web module to the target cluster and the web servers
+map_modules_to_servers = "-MapModulesToServers[ [ %s %s %s ]]" % (module_name, module_uri, module_targets)
+
+print("Final command string:")
+print(map_modules_to_servers)
+
+# Apply module-to-server mappings
+print("Applying Module to Server Mappings...")
+AdminApp.edit(app_name, "[ " + map_modules_to_servers + " ]")
+AdminConfig.save()
+
+# Show the security roles the application has at this point, so a role-name problem is visible
+# in the output without another wsadmin session. A failure here must not stop the install.
+print("Security roles declared by the application:")
+try:
+    print(AdminApp.view(app_name, ['-MapRolesToUsers']))
+except:
+    error_type, error_value, _ = sys.exc_info()
+    print("Could not list the security roles. Error: " + str(error_value))
+
+# Map the security roles to users and/or groups. Field order: role, everyone, all authenticated,
+# users, groups, all authenticated in trusted realms, user access ids, group access ids.
+# Only the mapped users/groups get access, so everyone and all authenticated are "no".
+# Several roles, users or groups are separated with "|". The same users and groups are mapped to
+# every role listed. A role the application does not declare makes WebSphere stop with WASX7111E,
+# which lists the roles the application does have.
+if selector_roles == "":
+    print("No selector security roles configured - skipping security role mapping")
+elif selector_group == "" and selector_users == "":
+    print("No selector users or groups configured - skipping security role mapping")
+else:
+    empty = '""'
+    users_value = selector_users
+    if users_value == "":
+        users_value = empty
+    groups_value = selector_group
+    if groups_value == "":
+        groups_value = empty
+    role_entries = []
+    for role in selector_roles.split("|"):
+        if role != "":
+            role_entries.append("[%s no no %s %s no %s %s]" % (role, users_value, groups_value, empty, empty))
+    map_roles_to_users = "-MapRolesToUsers [ " + " ".join(role_entries) + " ]"
+    print("Mapping security roles: " + map_roles_to_users)
+    AdminApp.edit(app_name, "[ " + map_roles_to_users + " ]")
+    AdminConfig.save()
+
+# Wait for the application to be ready
+result = AdminApp.isAppReady('%s' % app_name)
+while result == "false" and elapsed_time < max_wait_time:
+    time.sleep(check_interval)
+    elapsed_time += check_interval
+    print('Application %s is not ready... (%d seconds elapsed)' % (app_name, elapsed_time))
+    result = AdminApp.isAppReady('%s' % app_name)
+
+# Check final readiness status
+if result == "true":
+    print('Application %s is ready.' % app_name)
+    AdminConfig.save()
+else:
+    print('Timeout reached: Application %s is still not ready after %d seconds.' % (app_name, max_wait_time))
+
+# Get all nodes in the WebSphere cell
+nodes = AdminConfig.list("Node").splitlines()
+
+filtered_processes = []  # List to store filtered processes
+
+for node in nodes:
+
+    # Get all servers for the current node
+    servers = AdminConfig.list("Server", node).splitlines()
+
+    for server in servers:
+        serverName = AdminConfig.showAttribute(server, "name")
+
+        # Filter servers that contain a hyphen (-)
+        if "-" in serverName:
+            filtered_processes.append(serverName)
+
+filtered_processes = [p for p in filtered_processes if p.startswith(tinysvc_link_common + "-")]
+# Print final list of filtered processes
+print("Filtered processes:", filtered_processes)
+
+# Query for server MBeans to get the version
+serverMBeans = AdminControl.queryNames('type=Server,cell=' + cell_name + ',*')
+if serverMBeans:
+    versionOutput = AdminControl.invoke(serverMBeans.split("\n")[0], 'getServerVersion')
+
+    # Extract version using regex
+    match = re.search(r'Version\s+([\d.]+)', versionOutput)
+    if match:
+        version = match.group(1)
+        print("Detected WebSphere Version:", version)
+    else:
+        raise Exception("Version not found in the output.")
+else:
+    raise Exception("Unable to fetch server version. No server MBeans found.")
+
+for process in filtered_processes:
+    node = process.split('-')[1] + "-node"
+    print("Starting process : " + process)
+    command = (
+        "WebSphere:name=ApplicationManager,process=" + process +
+        ",platform=proxy,node=" + node +
+        ",version=" + version + ",type=ApplicationManager,mbeanIdentifier=ApplicationManager,"
+        "cell=" + cell_name + ",spec=1.0"
+    )
+    try:
+        AdminControl.invoke(command, "startApplication", "[" + app_name + "]")
+    except:
+        error_type, error_value, _ = sys.exc_info()
+        print("Failed to start application " + app_name + " on process " + process + ". Error: " + str(error_value))
+        print("SKIPPING this exception.....")
+
+print('Saving the final configuration')
+# Save the final configuration
+AdminConfig.save()

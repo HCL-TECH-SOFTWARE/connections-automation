@@ -36,7 +36,7 @@ collabora-online:
       --o:ssl.termination=true
 {% endif %}
       --o:ssl.ssl_verification=false
-      --o:indirection_endpoint.url=https://{{ __collabora_server_name }}/controller/routeToken
+      --o:indirection_endpoint.url=https://{{ __collabora_server_name }}{% if __lb_type == 'clb' %}:{{ __lb_tcp_port }}{% endif %}/controller/routeToken
       --o:monitors.monitor[0]={{ __collabora_controller_ws_endpoint }}
       --o:monitors.monitor[0][@retryInterval]=5
       --o:num_prespawn_children={{ __collabora_num_prespawn_children }}
@@ -157,7 +157,7 @@ cool-controller:
   controller:
     watchNamespace: "{{ __collabora_namespace }}"
     resourceName: "{{ __controller_resource_name }}"
-    ingressUrl: "https://{{ __collabora_server_name }}"
+    ingressUrl: "https://{{ __collabora_server_name }}{% if __lb_type == 'clb' %}:{{ __lb_tcp_port }}{% endif %}"
     ingressHostname: "{{ __collabora_server_name }}"
     # Allow the controller to query the self-signed Collabora endpoints for metrics
     skipTLSVerification: true

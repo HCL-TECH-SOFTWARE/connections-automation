@@ -17,4 +17,4 @@ __medium_topology:      "{{ connections_auto_start_clusters | default('Infra Uti
 __large_topology:       "{{ connections_auto_start_clusters | default('Common Communities News Widgets Profiles Search Homepage Moderation RTE Activities Blogs Dogear Files Forums Metrics Mobile Wikis IC360 Push') }}"
 
 __accept_was_cluster_partial_start:  "{{ accept_was_cluster_partial_start | default('False') }}"
-__was_cluster_wait_status_timeout:   "{{ was_cluster_wait_status_timeout | default(3) }}"
+__was_cluster_wait_status_timeout:   "{{ was_cluster_wait_status_timeout | default(5) }}"

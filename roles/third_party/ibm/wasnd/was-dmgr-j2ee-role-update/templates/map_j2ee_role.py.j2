@@ -1,21 +1,62 @@
 #jinja2: trim_blocks:False
 
 # Map app j2ee roles
+#
+# Preserve explicit bindings only for the Files collabora-editor and reader roles.
 import sys
+import re
+
+__PRESERVED_FILES_ROLES = ('collabora-editor', 'reader')
+
+app = '{{ __app }}'
 
 # check if app exists before mapping
 appList = AdminApp.list().splitlines()
-for app in appList:
-  if app == '{{ __app }}':
-    # app found
-     break
-else:
+if app not in appList:
   # app does not exist
   sys.exit(0)
 
 
-# construct role mappings for the app eg. [reader no "" "" "" yes "" ""] [everyone no "" "" "" yes "" ""] [metrics-reader no "" "" "" yes "" ""]
-{% set vars = {'rolemap': ""} %}
+def _hasCustomMapping(appName, roleName):
+  # Return 1 when roleName has explicit users or groups mapped, else 0.
+  # NOTE: wsadmin's embedded Jython has no True/False builtins, so this
+  # uses 1/0 instead of the Python boolean literals.
+  try:
+    view = AdminApp.view(appName, ['-MapRolesToUsers'])
+  except Exception:
+    # Do not risk replacing a mapping when the current map cannot be read.
+    return 1
+  if not view:
+    return 0
+  header = re.compile(r'^[ \t]*Role:[ \t]*(.+?)[ \t]*$', re.MULTILINE)
+  block = view
+  while 1:
+    candidate = header.search(block)
+    if candidate is None:
+      return 0
+    if candidate.group(1).strip() == roleName:
+      break
+    block = block[candidate.end():]
+  block = block[candidate.end():]
+  nextRole = header.search(block)
+  if nextRole is not None:
+    block = block[:nextRole.start()]
+  mapped_fields = (
+    'Mapped users',
+    'Mapped groups',
+    'MappedUsersAccessIDs',
+    'MappedGroupsAccessIDs',
+  )
+  for mapped_field in mapped_fields:
+    field = re.search(r'^[ \t]*' + re.escape(mapped_field) + r':[ \t]*(.*)$',
+                      block, re.MULTILINE)
+    if field is not None and field.group(1).strip():
+      return 1
+  return 0
+
+
+# Build role mapping entries. Jinja2 handles yes/no coercion at render time.
+_entries = []
 {% for role in __role_mapping_prop %}
    {% if role.__allauth == '""' %}
       {% set allauth_value = '""' %}
@@ -33,14 +74,37 @@ else:
      {% set allauth_trusted_value = 'no'  %}
    {% endif %}
 
-   {% set rolevalues=role.__role+" "+role.__everyone+" "+ allauth_value +" "+role.__users+" "+role.__groups+" "+ allauth_trusted_value +" "+role.__mappeduseraccessids+" "+role.__mappedgroupaccessids %}
-
-   # add to the list
-   {% if vars.update({'rolemap': vars.rolemap + " [" + rolevalues + "]" }) %} {% endif %}
+_entries.append({
+  'role':            '{{ role.__role }}',
+  'everyone':        '{{ role.__everyone }}',
+  'allauth':         '{{ allauth_value }}',
+  'users':           '{{ role.__users }}',
+  'groups':          '{{ role.__groups }}',
+  'allauth_trusted': '{{ allauth_trusted_value }}',
+  'user_ids':        '{{ role.__mappeduseraccessids }}',
+  'group_ids':       '{{ role.__mappedgroupaccessids }}',
+})
 {% endfor %}
 
-AdminApp.edit( '{{ __app }}', '[ -MapRolesToUsers [ {{ vars.rolemap }} ] ]' )
-AdminConfig.save()
+# Preserve only the administrator-curated Files collabora-editor/reader mappings.
+_rolemap = []
+for entry in _entries:
+  if (app == 'Files' and entry['role'] in __PRESERVED_FILES_ROLES
+      and _hasCustomMapping(app, entry['role'])):
+    print 'Preserving existing role mapping: app="' + app + '", role="' + entry['role'] + '"'
+    continue
+  _rolemap.append(
+    '[' + entry['role'] + ' ' + entry['everyone'] + ' ' + entry['allauth']
+    + ' ' + entry['users'] + ' ' + entry['groups']
+    + ' ' + entry['allauth_trusted']
+    + ' ' + entry['user_ids'] + ' ' + entry['group_ids'] + ']'
+  )
+
+if _rolemap:
+  AdminApp.edit(app, '[ -MapRolesToUsers [ ' + ' '.join(_rolemap) + ' ] ]')
+  AdminConfig.save()
+else:
+  print 'No role mapping updates required for application "' + app + '" (all entries preserved).'
 
 
 ################################################################

@@ -1,0 +1,27 @@
+---
+# Stop-gap for the Files collabora-editor/reader role mappings being reset on every
+# Connections install/upgrade run (the EAR redeploy performed by the installer does not
+# preserve custom J2EE role mappings the way an Installation Manager upgrade does).
+# Reapply the administrator-configured mappings here so they survive future upgrades.
+
+- name:                 "Set collabora-editor J2EE Role for Files"
+  include_role:
+    name:               roles/third_party/ibm/wasnd/was-dmgr-j2ee-role-update
+  vars:
+    __app:               "Files"
+    __role_mapping_prop:
+      - { __role: "collabora-editor", __everyone: "no", __allauth: "no", __users: "{{ files_collabora_editor_users | default('\"\"') }}", __groups: "{{ files_collabora_editor_groups | default('\"\"') }}", __allauth_trusted: '""', __mappeduseraccessids: '""', __mappedgroupaccessids: '""' }
+  when:
+    (files_collabora_editor_users is defined and files_collabora_editor_users | length > 0) or
+    (files_collabora_editor_groups is defined and files_collabora_editor_groups | length > 0)
+
+- name:                 "Set reader J2EE Role for Files"
+  include_role:
+    name:               roles/third_party/ibm/wasnd/was-dmgr-j2ee-role-update
+  vars:
+    __app:               "Files"
+    __role_mapping_prop:
+      - { __role: "reader", __everyone: "no", __allauth: "no", __users: "{{ files_reader_users | default('\"\"') }}", __groups: "{{ files_reader_groups | default('\"\"') }}", __allauth_trusted: '""', __mappeduseraccessids: '""', __mappedgroupaccessids: '""' }
+  when:
+    (files_reader_users is defined and files_reader_users | length > 0) or
+    (files_reader_groups is defined and files_reader_groups | length > 0)

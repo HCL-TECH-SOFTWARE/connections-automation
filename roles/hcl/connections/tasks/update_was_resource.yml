@@ -55,3 +55,4 @@
     __trust_cert_host:         "{{ groups['ihs_servers'][0] }}"
     __trust_cert_alias:        "{{ groups['ihs_servers'][0] }}"
   when:                        __cnx_major_version != '6'
+

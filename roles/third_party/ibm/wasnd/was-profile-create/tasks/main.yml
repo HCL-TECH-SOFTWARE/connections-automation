@@ -29,6 +29,7 @@
 
 - name:                 "Add node for the newly created profile"
   command:              "{{ __was_install_location }}/bin/addNode.sh {{ dmgr_hostname }} {{ __dmgr_soap_port }} -profileName {{ __app_profile_name }} -username {{ __was_username }} -password {{ __was_password }}"
+  no_log:               true
   when:
   - not profile_already_exists.stat.exists
 

@@ -1,7 +1,13 @@
 # Start of File
 import time
+import copy
+import sys
 
 cellName=AdminControl.getCell()
+stoppingClusters = []
+stopRequestedClusters = []
+missingClusters = []
+
 for clusterName in sys.argv :
 
 	##############################################################################
@@ -20,23 +26,55 @@ for clusterName in sys.argv :
 	cluster = AdminControl.completeObjectName('cell='+cellName+',type=Cluster,name='+clusterName+',*')
 
 	if cluster == '':
+		missingClusters.append(clusterName)
 		continue
 
 	##############################################################################
-	# Check cluster state and stop cluster if needed
+	# Track every cluster that has not already stopped. The polling loop waits for
+	# an in-progress start or stop operation before converging on the stopped state.
 	#############################################################################
 	status = AdminControl.getAttribute(cluster, 'state')
-	if status.find('.running') >=0 or status.find('partial.start') >=0 or status.find('partial.stop') >=0:
-		# wait max of 3 mins for cluster to stop
-		timeout=time.time() + 60*3
+	if status != 'websphere.cluster.stopped':
+		stoppingClusters.append(clusterName)
 
-		clusterStopped=-1
-		print "stopping cluster" + cluster
-		AdminControl.invoke(cluster, 'stop')
-		while time.time() < timeout and clusterStopped < 0:
-				status = AdminControl.getAttribute(cluster, 'state')
-				clusterStopped=status.find('websphere.cluster.stopped')
+timeStarted = time.time()
+timeout=60*{{ __was_cluster_wait_status_timeout | int }}
+print "Mins to wait: %s" % ({{ __was_cluster_wait_status_timeout }})
 
-		print "finish."
+# A cluster in partial.start is allowed to finish starting before stop is sent.
+# A cluster in partial.stop is only polled, avoiding duplicate stop requests.
+while time.time() < (timeStarted + timeout) and len(stoppingClusters) > 0:
+	checkClusters = copy.deepcopy(stoppingClusters)
+
+	for clusterName in checkClusters:
+		cluster = AdminControl.completeObjectName('cell='+cellName+',type=Cluster,name='+clusterName+',*')
+		status = AdminControl.getAttribute(cluster, 'state')
+		print "State of %s: %s" % (clusterName, status)
+
+		if status == 'websphere.cluster.stopped':
+			stoppingClusters.remove(clusterName)
+		elif status == 'websphere.cluster.running' and clusterName not in stopRequestedClusters:
+			print "Stopping cluster " + clusterName
+			AdminControl.invoke(cluster, 'stop')
+			stopRequestedClusters.append(clusterName)
+
+		if time.time() > (timeStarted + timeout):
+			break
+
+	if len(stoppingClusters) > 0:
+		time.sleep(2)
+
+print ""
+# Missing clusters are treated as a no-op so stale inventory entries do not
+# fail the playbook.
+if len(stoppingClusters) == 0:
+	print "Clusters stopped"
+else:
+	if len(stoppingClusters) > 0:
+		print "Timeout waiting for cluster(s) to stop: %s" % (stoppingClusters)
+	if len(missingClusters) > 0:
+		print "Cluster(s) not found: %s" % (missingClusters)
+	if len(stoppingClusters) > 0:
+		sys.exit(1)
 
 # End of File

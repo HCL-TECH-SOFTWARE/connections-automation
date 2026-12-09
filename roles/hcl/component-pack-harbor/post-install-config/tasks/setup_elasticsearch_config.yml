@@ -53,10 +53,11 @@
   when:
     - __enable_qr |bool
 
-- name:              "Run create Quick Results Index with {{ __dmgr_bin_dir }}/wsadmin.sh -lang jython -port {{ __dmgr_soap_port }} -username {{ __was_username }} -password {{ __was_password }} -f {{ __es_qr_index_destination }}"
+- name:              "Run create Quick Results Index with {{ __dmgr_bin_dir }}/wsadmin.sh -lang jython -port {{ __dmgr_soap_port }} -username {{ __was_username }} -password __was_password -f {{ __es_qr_index_destination }}"
   command:
     chdir={{ __dmgr_bin_dir }}
     {{ __dmgr_bin_dir }}/wsadmin.sh -lang jython -port {{ __dmgr_soap_port }} -username {{ __was_username }} -password {{ __was_password }} -f {{ __es_qr_index_destination }}
+  no_log:                   true
   register:                 es_qr_index_created
   changed_when:             es_qr_index_created.rc == 0
   ignore_errors:            true

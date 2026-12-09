@@ -22,14 +22,21 @@
   when:
    - inventory_hostname in groups["cnx_was_servers"]
 
-- name:                    Installing the TinyMCE editor service requires Common to be restarted if it is running or partially running
-  include_tasks:           restart_app_common.yml
+- name:                    Install Tiny Editor service
+  include_tasks:           install_tiny_editor_service.yml
   when:
    - __install_tinyeditors |bool
    - inventory_hostname in groups["dmgr"]
 
-- name:                    Install Tiny Editor service
-  include_tasks:           install_tiny_editor_service.yml
+- name:                    Install Tiny Editors Selector
+  include_tasks:           install_tiny_editors_selector.yml
+  when:
+   - __install_tinyeditors |bool
+   - __install_tinyeditors_selector |bool
+   - inventory_hostname in groups["dmgr"]
+
+- name:                    Installing the TinyMCE editor service and selector requires Common to be restarted if it is running or partially running
+  include_tasks:           restart_app_common.yml
   when:
    - __install_tinyeditors |bool
    - inventory_hostname in groups["dmgr"]

@@ -1,11 +1,18 @@
 import time
 import copy
+import sys
 
 # Define False, True
 (False,True)=(0,1)
 
 cellName=AdminControl.getCell()
+# Track clusters that have not reached an accepted state. A separate list
+# prevents duplicate start requests while WebSphere updates the cluster state.
+# Missing clusters are reported together after all requested names are processed.
 startingClusters = []
+startRequestedClusters = []
+missingClusters = []
+accept_partial_start={{ __accept_was_cluster_partial_start|bool }}
 
 for clusterName in sys.argv :
 
@@ -25,16 +32,19 @@ for clusterName in sys.argv :
 	cluster = AdminControl.completeObjectName('cell='+cellName+',type=Cluster,name='+clusterName+',*')
 
 	if cluster == '':
+		missingClusters.append(clusterName)
 		continue
 
 	##############################################################################
-	# Start cluster.
+	# Track clusters that still need to reach an accepted started state.
 	#############################################################################
 	state = AdminControl.getAttribute( cluster, 'state' )
-	if state != 'websphere.cluster.partial.start' and state != 'websphere.cluster.running':
-		print "Starting cluster " + cluster
-		AdminControl.invoke(cluster, 'start')
-		startingClusters.append(clusterName)
+	if state == 'websphere.cluster.running':
+		continue
+	if state == 'websphere.cluster.partial.start' and accept_partial_start:
+		continue
+
+	startingClusters.append(clusterName)
 
 
 
@@ -43,16 +53,14 @@ for clusterName in sys.argv :
 #############################################################################
 # Wait 3 mins (default) for it to start
 
-allStarted = False
 timeStarted = time.time()
 timeout=60*{{ __was_cluster_wait_status_timeout | int }}
-accept_partial_start={{ __accept_was_cluster_partial_start|bool }}
 print "Mins to wait: %s" % ({{ __was_cluster_wait_status_timeout}})
 
-while time.time() < (timeStarted + timeout) and not allStarted:
+# Wait through partial.stop rather than colliding with an in-progress stop.
+# Start a stopped cluster once, then poll until it reaches an accepted state.
+while time.time() < (timeStarted + timeout) and len(startingClusters) > 0:
 	time.sleep(2)
-	allStarted = True;
-	allChecked = False;
 	checkClusters = copy.deepcopy(startingClusters)
 
 	print ""
@@ -62,27 +70,29 @@ while time.time() < (timeStarted + timeout) and not allStarted:
 		state = AdminControl.getAttribute( cluster, 'state' )
 		print "State of %s: %s" % ( clusterName, state )
 
-		if accept_partial_start:
-			if state != 'websphere.cluster.partial.start' and state != 'websphere.cluster.running':
-				allStarted = False
-			else:
-				startingClusters.remove(clusterName)
-		elif state != 'websphere.cluster.running':
-			allStarted = False
-		else:
+		if state == 'websphere.cluster.running' or (accept_partial_start and state == 'websphere.cluster.partial.start'):
 			startingClusters.remove(clusterName)
+		elif state == 'websphere.cluster.stopped' and clusterName not in startRequestedClusters:
+			print "Starting cluster " + clusterName
+			AdminControl.invoke(cluster, 'start')
+			startRequestedClusters.append(clusterName)
 
 		# timeout anyway if taking too long to finish a round of checking status
 		if time.time() > (timeStarted + timeout):
 			break
 
-	# successfully finished a full round of checking
-	allChecked = True
-
 print ""
-if allStarted and allChecked:
+# Return success only when every tracked cluster reached an accepted state and
+# every requested cluster name was found. Missing clusters are treated as a
+# no-op so inventories can carry stale names without failing the playbook.
+if len(startingClusters) == 0:
 	print "Clusters started"
 else:
-	print "Timeout waiting for cluster(s) to start"
+	if len(startingClusters) > 0:
+		print "Timeout waiting for cluster(s) to start: %s" % (startingClusters)
+	if len(missingClusters) > 0:
+		print "Cluster(s) not found: %s" % (missingClusters)
+	if len(startingClusters) > 0:
+		sys.exit(1)
 
 # End of File

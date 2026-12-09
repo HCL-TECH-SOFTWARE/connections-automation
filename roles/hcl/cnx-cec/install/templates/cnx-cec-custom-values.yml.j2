@@ -64,7 +64,7 @@ security:
   webEngine:
     webEngineUser: "{{ __cnx_cec_web_engine_admin_user }}"
     webEnginePassword: "{{ __cnx_cec_web_engine_admin_password }}"
-    # The default basic registry configuration. 
+    # The default basic registry configuration.
     # This is anyways default values, but in case this changes in the future.
     # It can be overridden by setting the variables below
     basicRegistry:
@@ -88,7 +88,7 @@ configuration:
 {% if not __cnx_cec_web_engine_basic_registry_enabled|bool %}
         accessControlDataManagement.domain.rel.admingroup: ""
 {% endif %}
-{% endif %}  
+{% endif %}
     configOverrideFiles:
 {% if __cnx_cec_web_engine_enable_sso is defined and __cnx_cec_web_engine_enable_sso|bool %}
       sso-config.xml: |
@@ -150,8 +150,8 @@ configuration:
       feedback.DbPassword: "{{ __db_password }}"
       feedback.DbRuntimeUser: "{{ __db_username }}"
       feedback.DbRuntimePassword: "{{ __db_password }}"
-      feedback.DBA.DbUser: "{{ __db_username }}"
-      feedback.DBA.DbPassword: "{{ __db_password }}"
+      feedback.DBA.DbUser: "{{ __db_dba_username }}"
+      feedback.DBA.DbPassword: "{{ __db_dba_password }}"
       feedback.DbConfigRoleName: "{{ __db_group }}"
       feedback.DbRuntimeRoleName: "{{ __db_group }}"
       feedback.XDbName: "WPFDBK"
@@ -165,8 +165,8 @@ configuration:
       likeminds.DbPassword: "{{ __db_password }}"
       likeminds.DbRuntimeUser: "{{ __db_username }}"
       likeminds.DbRuntimePassword: "{{ __db_password }}"
-      likeminds.DBA.DbUser: "{{ __db_username }}"
-      likeminds.DBA.DbPassword: "{{ __db_password }}"
+      likeminds.DBA.DbUser: "{{ __db_dba_username }}"
+      likeminds.DBA.DbPassword: "{{ __db_dba_password }}"
       likeminds.DbConfigRoleName: "{{ __db_group }}"
       likeminds.DbRuntimeRoleName: "{{ __db_group }}"
       likeminds.XDbName: "WPLM"
@@ -180,8 +180,8 @@ configuration:
       release.DbPassword: "{{ __db_password }}"
       release.DbRuntimeUser: "{{ __db_username }}"
       release.DbRuntimePassword: "{{ __db_password }}"
-      release.DBA.DbUser: "{{ __db_username }}"
-      release.DBA.DbPassword: "{{ __db_password }}"
+      release.DBA.DbUser: "{{ __db_dba_username }}"
+      release.DBA.DbPassword: "{{ __db_dba_password }}"
       release.DbConfigRoleName: "{{ __db_group }}"
       release.DbRuntimeRoleName: "{{ __db_group }}"
       release.XDbName: "WPREL"
@@ -195,8 +195,8 @@ configuration:
       community.DbPassword: "{{ __db_password }}"
       community.DbRuntimeUser: "{{ __db_username }}"
       community.DbRuntimePassword: "{{ __db_password }}"
-      community.DBA.DbUser: "{{ __db_username }}"
-      community.DBA.DbPassword: "{{ __db_password }}"
+      community.DBA.DbUser: "{{ __db_dba_username }}"
+      community.DBA.DbPassword: "{{ __db_dba_password }}"
       community.DbConfigRoleName: "{{ __db_group }}"
       community.DbRuntimeRoleName: "{{ __db_group }}"
       community.XDbName: "WPCOMM"
@@ -210,8 +210,8 @@ configuration:
       customization.DbPassword: "{{ __db_password }}"
       customization.DbRuntimeUser: "{{ __db_username }}"
       customization.DbRuntimePassword: "{{ __db_password }}"
-      customization.DBA.DbUser: "{{ __db_username }}"
-      customization.DBA.DbPassword: "{{ __db_password }}"
+      customization.DBA.DbUser: "{{ __db_dba_username }}"
+      customization.DBA.DbPassword: "{{ __db_dba_password }}"
       customization.DbConfigRoleName: "{{ __db_group }}"
       customization.DbRuntimeRoleName: "{{ __db_group }}"
       customization.XDbName: "WPCUST"
@@ -225,8 +225,8 @@ configuration:
       jcr.DbPassword: "{{ __db_password }}"
       jcr.DbRuntimeUser: "{{ __db_username }}"
       jcr.DbRuntimePassword: "{{ __db_password }}"
-      jcr.DBA.DbUser: "{{ __db_username }}"
-      jcr.DBA.DbPassword: "{{ __db_password }}"
+      jcr.DBA.DbUser: "{{ __db_dba_username }}"
+      jcr.DBA.DbPassword: "{{ __db_dba_password }}"
       jcr.DbConfigRoleName: "{{ __db_group }}"
       jcr.DbRuntimeRoleName: "{{ __db_group }}"
       jcr.XDbName: "WPJCR"

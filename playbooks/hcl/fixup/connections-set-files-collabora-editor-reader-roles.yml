@@ -1,0 +1,15 @@
+---
+# Ad hoc fixup to (re)apply the Files collabora-editor/reader J2EE role mappings,
+# e.g. after a Connections upgrade/CR install resets them. Set the desired
+# users/groups in inventory (pipe-delimited for multiple values):
+#   files_collabora_editor_users, files_collabora_editor_groups,
+#   files_reader_users, files_reader_groups
+- name:                    Gather facts
+  hosts:                   dmgr
+  tasks:                   []
+
+- name:                    Set Files collabora-editor/reader role mappings
+  hosts:                   dmgr
+  become:                  true
+  roles:
+    - roles/hcl/connections/set_files_collabora_reader_roles

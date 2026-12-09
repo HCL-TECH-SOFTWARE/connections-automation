@@ -19,7 +19,8 @@
     owner:                                          1000
     group:                                          "{{ nogroup }}"
   with_items:
-   - "/pv-connections/kudos-boards-minio"
+     - "/pv-connections/kudos-boards-minio"
+     - "/pv-connections/huddo-boards-s3"
 
 - name:                                             Setup PV folders for ElasticSearch5 backup
   file:

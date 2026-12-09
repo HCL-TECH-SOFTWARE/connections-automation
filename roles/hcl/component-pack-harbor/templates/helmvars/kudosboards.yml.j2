@@ -6,9 +6,15 @@ global:
   imagePullSecret: {{ __huddoboards_credentials_name }}
   env:
     APP_URI: https://{{ frontend_fqdn }}/boards
+    S3_BUCKET: huddo-boards
+{% if not __huddoboards_minio_enabled | bool %}
+    S3_ENDPOINT: huddo-boards-cp-s3
+    S3_PORT: '8333'
+    S3_USE_SSL: 'false'
+{% endif %}
 
 minio:
-  enabled: true
+  enabled: {{ __huddoboards_minio_enabled | ternary('true', 'false') }}
   image:
     tag: {{ __huddoboards_image_tag }}
   nfs:
@@ -18,7 +24,13 @@ minio:
 {% endif %}
 
 s3:
-  enabled: false
+  enabled: true
+  persistence:
+    nfs:
+      server: {{ nfsMasterAddress | default( hostvars[groups['nfs_servers'][0]]['ansible_default_ipv4']['address'] ) }}
+      path: /pv-connections/huddo-boards-s3
+  migration:
+    enabled: false
 
 app:
   image:
